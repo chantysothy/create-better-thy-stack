@@ -32,15 +32,17 @@ function generateTurboConfig(config: ProjectConfig): TurboConfig {
   const { backend, database, orm, dbSetup, webDeploy, serverDeploy, frontend } = config;
 
   const isConvex = backend === "convex";
+  const isAspNet = backend === "aspnet";
   const hasDatabase = database !== "none" && orm !== "none";
   const isDocker = dbSetup === "docker";
   const isSqliteLocal = database === "sqlite" && dbSetup !== "d1";
   const hasCloudflare = webDeploy === "cloudflare" || serverDeploy === "cloudflare";
 
   const tasks: Record<string, TurboTask> = {
-    ...getBaseTasks(frontend),
+    ...getBaseTasks(frontend, isAspNet),
     ...(isConvex ? getConvexTasks() : {}),
-    ...(!isConvex && hasDatabase ? getDatabaseTasks() : {}),
+    ...(isAspNet ? getAspNetTasks() : {}),
+    ...(!isConvex && !isAspNet && hasDatabase ? getDatabaseTasks() : {}),
     ...(isDocker ? getDockerTasks() : {}),
     ...(isSqliteLocal ? getSqliteLocalTask() : {}),
     ...(hasCloudflare ? getDeployTasks() : {}),
@@ -53,11 +55,12 @@ function generateTurboConfig(config: ProjectConfig): TurboConfig {
   };
 }
 
-function getBaseTasks(frontend: string[]): Record<string, TurboTask> {
+function getBaseTasks(frontend: string[], isAspNet: boolean): Record<string, TurboTask> {
   // Build outputs per framework:
   // - Vite-based (tanstack-router, react-router, tanstack-start, solid, svelte): dist/**
   // - Next.js: .next/**
   // - Nuxt: .nuxt/**, .output/**
+  // - ASP.NET Core: bin/**, obj/**
   const buildOutputs = ["dist/**"];
 
   if (frontend.includes("next")) {
@@ -71,6 +74,11 @@ function getBaseTasks(frontend: string[]): Record<string, TurboTask> {
   // SvelteKit outputs to .svelte-kit/** in addition to build/
   if (frontend.includes("svelte")) {
     buildOutputs.push(".svelte-kit/**", "build/**");
+  }
+
+  // ASP.NET Core outputs
+  if (isAspNet) {
+    buildOutputs.push("bin/**", "obj/**");
   }
 
   return {
@@ -97,6 +105,33 @@ function getConvexTasks(): Record<string, TurboTask> {
     "dev:setup": {
       cache: false,
       persistent: true,
+    },
+  };
+}
+
+function getAspNetTasks(): Record<string, TurboTask> {
+  return {
+    "dotnet:build": {
+      dependsOn: ["^dotnet:build"],
+      inputs: ["$TURBO_DEFAULT$", "appsettings*.json"],
+      outputs: ["bin/**", "obj/**"],
+    },
+    "dotnet:run": {
+      cache: false,
+      persistent: true,
+    },
+    "dotnet:watch": {
+      cache: false,
+      persistent: true,
+    },
+    "dotnet:restore": {
+      cache: false,
+    },
+    "ef:migrate": {
+      cache: false,
+    },
+    "ef:update": {
+      cache: false,
     },
   };
 }

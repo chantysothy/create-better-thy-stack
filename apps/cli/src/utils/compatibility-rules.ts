@@ -344,3 +344,55 @@ export function validateExamplesCompatibility(
     }
   }
 }
+
+export function validateAspNetCoreCompatibility(
+  providedFlags: Set<string>,
+  options: CLIInput,
+  config: Partial<ProjectConfig>,
+) {
+  const backend = config.backend || options.backend;
+
+  if (backend !== "aspnet") return;
+
+  // ASP.NET Core is not compatible with tRPC or oRPC (TypeScript-only RPC frameworks)
+  if (providedFlags.has("api") && (options.api === "trpc" || options.api === "orpc")) {
+    exitWithError(
+      `ASP.NET Core backend is not compatible with ${options.api} API. ASP.NET Core uses REST API with OpenAPI. Please use '--api none' or remove the --api flag.`,
+    );
+  }
+
+  // ASP.NET Core uses Entity Framework Core, not Drizzle/Prisma (TypeScript ORMs)
+  if (providedFlags.has("orm") && (options.orm === "drizzle" || options.orm === "prisma")) {
+    exitWithError(
+      `ASP.NET Core backend is not compatible with ${options.orm} ORM. ASP.NET Core uses Entity Framework Core. Please use '--orm none' or remove the --orm flag.`,
+    );
+  }
+
+  // ASP.NET Core uses .NET runtime, not Bun/Node/Workers
+  if (providedFlags.has("runtime") && options.runtime !== "none") {
+    exitWithError(
+      `ASP.NET Core backend uses .NET runtime, not ${options.runtime}. Please use '--runtime none' or remove the --runtime flag.`,
+    );
+  }
+
+  // ASP.NET Core is not compatible with better-auth (TypeScript auth library)
+  if (providedFlags.has("auth") && options.auth === "better-auth") {
+    exitWithError(
+      "ASP.NET Core backend is not compatible with better-auth (TypeScript library). Please use '--auth none' or '--auth clerk' for external auth provider.",
+    );
+  }
+
+  // ASP.NET Core is not compatible with Cloudflare Workers deployment
+  if (providedFlags.has("serverDeploy") && options.serverDeploy === "cloudflare") {
+    exitWithError(
+      "ASP.NET Core backend is not compatible with Cloudflare Workers deployment. Please use '--server-deploy none' or remove the --server-deploy flag.",
+    );
+  }
+
+  // ASP.NET Core does not support MongoDB via EF Core (limited support)
+  if (providedFlags.has("database") && options.database === "mongodb") {
+    exitWithError(
+      "ASP.NET Core backend has limited MongoDB support. Please use PostgreSQL, SQLite, or MySQL with Entity Framework Core.",
+    );
+  }
+}

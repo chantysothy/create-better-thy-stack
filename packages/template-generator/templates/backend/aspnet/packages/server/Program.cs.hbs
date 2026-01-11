@@ -1,0 +1,72 @@
+{{#if (ne database "none")}}
+using {{pascalCase projectName}}.Server.Data;
+{{/if}}
+using {{pascalCase projectName}}.Server.Endpoints;
+{{#if (eq database "postgres")}}
+using Microsoft.EntityFrameworkCore;
+{{/if}}
+{{#if (eq database "sqlite")}}
+using Microsoft.EntityFrameworkCore;
+{{/if}}
+{{#if (eq database "mysql")}}
+using Microsoft.EntityFrameworkCore;
+{{/if}}
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Add services to the container.
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(options =>
+{
+    options.SwaggerDoc("v1", new() { Title = "{{projectName}} API", Version = "v1" });
+});
+
+// Add CORS
+builder.Services.AddCors(options =>
+{
+    options.AddDefaultPolicy(policy =>
+    {
+        policy.WithOrigins(builder.Configuration.GetValue<string>("CorsOrigin") ?? "http://localhost:3000")
+              .AllowAnyHeader()
+              .AllowAnyMethod()
+              .AllowCredentials();
+    });
+});
+
+{{#if (eq database "postgres")}}
+// Add Entity Framework Core with PostgreSQL
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+{{/if}}
+{{#if (eq database "sqlite")}}
+// Add Entity Framework Core with SQLite
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
+{{/if}}
+{{#if (eq database "mysql")}}
+// Add Entity Framework Core with MySQL
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
+{{/if}}
+
+var app = builder.Build();
+
+// Configure the HTTP request pipeline.
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+
+app.UseCors();
+
+// Map API endpoints
+app.MapGet("/", () => "OK");
+app.MapGet("/health", () => Results.Ok(new { status = "healthy" }));
+
+{{#if (includes examples "todo")}}
+app.MapTodoEndpoints();
+{{/if}}
+
+app.Run();

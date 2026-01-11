@@ -1,0 +1,28 @@
+{
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning"
+    }
+  },
+  "AllowedHosts": "*",
+  "CorsOrigin": "http://localhost:3000",
+{{#if (eq database "postgres")}}
+  "ConnectionStrings": {
+    "DefaultConnection": "Host=localhost;Database={{projectName}};Username=postgres;Password=postgres"
+  }
+{{/if}}
+{{#if (eq database "sqlite")}}
+  "ConnectionStrings": {
+    "DefaultConnection": "Data Source={{projectName}}.db"
+  }
+{{/if}}
+{{#if (eq database "mysql")}}
+  "ConnectionStrings": {
+    "DefaultConnection": "Server=localhost;Database={{projectName}};User=root;Password=root"
+  }
+{{/if}}
+{{#if (eq database "none")}}
+  "ConnectionStrings": {}
+{{/if}}
+}

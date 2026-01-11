@@ -24,6 +24,18 @@ export async function processBackendTemplates(
 
   if (config.backend === "self") return;
 
+  if (config.backend === "aspnet") {
+    // ASP.NET Core templates go to apps/server as a .NET project
+    processTemplatesFromPrefix(
+      vfs,
+      templates,
+      "backend/aspnet/packages/server",
+      "apps/server",
+      config,
+    );
+    return;
+  }
+
   processTemplatesFromPrefix(vfs, templates, "backend/server/base", "apps/server", config);
   processTemplatesFromPrefix(
     vfs,

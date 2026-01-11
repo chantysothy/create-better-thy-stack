@@ -1,0 +1,16 @@
+{{#if (includes examples "todo")}}
+namespace {{pascalCase projectName}}.Server.Models;
+
+public class TodoItem
+{
+    public int Id { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public bool Completed { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? UpdatedAt { get; set; }
+}
+
+public record CreateTodoRequest(string Title);
+public record UpdateTodoRequest(string? Title, bool? Completed);
+public record TodoResponse(int Id, string Title, bool Completed, DateTime CreatedAt, DateTime? UpdatedAt);
+{{/if}}

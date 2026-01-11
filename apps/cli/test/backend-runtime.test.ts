@@ -22,6 +22,7 @@ describe("Backend and Runtime Combinations", () => {
 
       // Special cases
       { backend: "convex" as const, runtime: "none" as const },
+      { backend: "aspnet" as const, runtime: "none" as const },
       { backend: "none" as const, runtime: "none" as const },
       { backend: "self" as const, runtime: "none" as const },
     ];
@@ -46,6 +47,11 @@ describe("Backend and Runtime Combinations", () => {
           config.database = "none";
           config.orm = "none";
           config.auth = "clerk";
+          config.api = "none";
+        } else if (backend === "aspnet") {
+          config.database = "sqlite";
+          config.orm = "none";
+          config.auth = "none";
           config.api = "none";
         } else if (backend === "none") {
           config.database = "none";
@@ -154,13 +160,13 @@ describe("Backend and Runtime Combinations", () => {
         backend: "hono",
         runtime: "none",
         error:
-          "'--runtime none' is only supported with '--backend convex', '--backend none', or '--backend self'",
+          "'--runtime none' is only supported with '--backend convex', '--backend none', '--backend self', or '--backend aspnet'",
       },
       {
         backend: "express",
         runtime: "none",
         error:
-          "'--runtime none' is only supported with '--backend convex', '--backend none', or '--backend self'",
+          "'--runtime none' is only supported with '--backend convex', '--backend none', '--backend self', or '--backend aspnet'",
       },
     ];
 
@@ -186,6 +192,11 @@ describe("Backend and Runtime Combinations", () => {
           config.database = "none";
           config.orm = "none";
           config.auth = "clerk";
+          config.api = "none";
+        } else if (backend === "aspnet") {
+          config.database = "sqlite";
+          config.orm = "none";
+          config.auth = "none";
           config.api = "none";
         } else if (backend === "none") {
           config.database = "none";
@@ -343,7 +354,16 @@ describe("Backend and Runtime Combinations", () => {
   });
 
   describe("All Backend Types", () => {
-    const backends = ["hono", "express", "fastify", "elysia", "convex", "none", "self"] as const;
+    const backends = [
+      "hono",
+      "express",
+      "fastify",
+      "elysia",
+      "convex",
+      "aspnet",
+      "none",
+      "self",
+    ] as const;
 
     for (const backend of backends) {
       it(`should work with appropriate defaults for ${backend}`, async () => {
@@ -366,6 +386,13 @@ describe("Backend and Runtime Combinations", () => {
             config.database = "none";
             config.orm = "none";
             config.auth = "clerk";
+            config.api = "none";
+            break;
+          case "aspnet":
+            config.runtime = "none";
+            config.database = "sqlite";
+            config.orm = "none";
+            config.auth = "none";
             config.api = "none";
             break;
           case "none":

@@ -5,6 +5,7 @@ import {
   isWebFrontend,
   validateAddonsAgainstFrontends,
   validateApiFrontendCompatibility,
+  validateAspNetCoreCompatibility,
   validateExamplesCompatibility,
   validatePaymentsCompatibility,
   validateSelfBackendCompatibility,
@@ -17,6 +18,7 @@ import { exitWithError } from "./errors";
 export function validateDatabaseOrmAuth(cfg: Partial<ProjectConfig>, flags?: Set<string>) {
   const db = cfg.database;
   const orm = cfg.orm;
+  const backend = cfg.backend;
   const has = (k: string) => (flags ? flags.has(k) : true);
 
   if (has("orm") && has("database") && orm === "mongoose" && db !== "mongodb") {
@@ -45,7 +47,16 @@ export function validateDatabaseOrmAuth(cfg: Partial<ProjectConfig>, flags?: Set
     );
   }
 
-  if (has("database") && has("orm") && db && db !== "none" && orm === "none") {
+  // ASP.NET Core uses Entity Framework Core, not TypeScript ORMs
+  // so database without ORM is valid for aspnet backend
+  if (
+    has("database") &&
+    has("orm") &&
+    db &&
+    db !== "none" &&
+    orm === "none" &&
+    backend !== "aspnet"
+  ) {
     exitWithError(
       "Database selection requires an ORM. Please choose '--orm drizzle', '--orm prisma', or '--orm mongoose'.",
     );
@@ -297,6 +308,25 @@ export function validateSelfBackendConstraints(
   }
 }
 
+export function validateAspNetCoreConstraints(
+  config: Partial<ProjectConfig>,
+  providedFlags: Set<string>,
+) {
+  const { backend } = config;
+
+  if (backend !== "aspnet") {
+    return;
+  }
+
+  const has = (k: string) => providedFlags.has(k);
+
+  if (has("runtime") && config.runtime !== "none") {
+    exitWithError(
+      "ASP.NET Core backend uses .NET runtime, not JavaScript runtimes. Please use '--runtime none' or remove the --runtime flag.",
+    );
+  }
+}
+
 export function validateBackendConstraints(
   config: Partial<ProjectConfig>,
   providedFlags: Set<string>,
@@ -328,11 +358,12 @@ export function validateBackendConstraints(
     backend &&
     backend !== "convex" &&
     backend !== "none" &&
-    backend !== "self"
+    backend !== "self" &&
+    backend !== "aspnet"
   ) {
     if (providedFlags.has("runtime") && options.runtime === "none") {
       exitWithError(
-        "'--runtime none' is only supported with '--backend convex', '--backend none', or '--backend self'. Please choose 'bun', 'node', or remove the --runtime flag.",
+        "'--runtime none' is only supported with '--backend convex', '--backend none', '--backend self', or '--backend aspnet'. Please choose 'bun', 'node', or remove the --runtime flag.",
       );
     }
   }
@@ -392,6 +423,7 @@ export function validateFullConfig(
   validateConvexConstraints(config, providedFlags);
   validateBackendNoneConstraints(config, providedFlags);
   validateSelfBackendConstraints(config, providedFlags);
+  validateAspNetCoreConstraints(config, providedFlags);
   validateBackendConstraints(config, providedFlags, options);
 
   validateFrontendConstraints(config, providedFlags);
@@ -402,6 +434,7 @@ export function validateFullConfig(
 
   validateSelfBackendCompatibility(providedFlags, options, config);
   validateWorkersCompatibility(providedFlags, options, config);
+  validateAspNetCoreCompatibility(providedFlags, options, config);
 
   if (config.runtime === "workers" && config.serverDeploy === "none") {
     exitWithError(

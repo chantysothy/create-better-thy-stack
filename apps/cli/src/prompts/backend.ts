@@ -56,6 +56,11 @@ export async function getBackendFrameworkChoice(
       label: "Elysia",
       hint: "Ergonomic web framework for building backend servers",
     },
+    {
+      value: "aspnet" as const,
+      label: "ASP.NET Core",
+      hint: "High-performance .NET web framework with C# backend",
+    },
   );
 
   if (!hasIncompatibleFrontend) {

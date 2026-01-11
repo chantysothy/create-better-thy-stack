@@ -5,7 +5,7 @@ import { exitCancelled } from "../utils/errors";
 import { isCancel, navigableSelect } from "./navigable";
 
 export async function getRuntimeChoice(runtime?: Runtime, backend?: Backend) {
-  if (backend === "convex" || backend === "none" || backend === "self") {
+  if (backend === "convex" || backend === "none" || backend === "self" || backend === "aspnet") {
     return "none";
   }
 

@@ -1,0 +1,108 @@
+{{#if (includes examples "todo")}}
+using {{pascalCase projectName}}.Server.Data;
+using {{pascalCase projectName}}.Server.Models;
+using Microsoft.EntityFrameworkCore;
+
+namespace {{pascalCase projectName}}.Server.Endpoints;
+
+public static class TodoEndpoints
+{
+    public static void MapTodoEndpoints(this WebApplication app)
+    {
+        var group = app.MapGroup("/api/todos")
+            .WithTags("Todos")
+            .WithOpenApi();
+
+        // Get all todos
+        group.MapGet("/", async (AppDbContext db) =>
+        {
+            var todos = await db.Todos
+                .OrderByDescending(t => t.CreatedAt)
+                .Select(t => new TodoResponse(t.Id, t.Title, t.Completed, t.CreatedAt, t.UpdatedAt))
+                .ToListAsync();
+            return Results.Ok(todos);
+        })
+        .WithName("GetTodos")
+        .WithSummary("Get all todos");
+
+        // Get todo by id
+        group.MapGet("/{id:int}", async (int id, AppDbContext db) =>
+        {
+            var todo = await db.Todos.FindAsync(id);
+            if (todo is null)
+                return Results.NotFound();
+
+            return Results.Ok(new TodoResponse(todo.Id, todo.Title, todo.Completed, todo.CreatedAt, todo.UpdatedAt));
+        })
+        .WithName("GetTodoById")
+        .WithSummary("Get a todo by ID");
+
+        // Create todo
+        group.MapPost("/", async (CreateTodoRequest request, AppDbContext db) =>
+        {
+            var todo = new TodoItem
+            {
+                Title = request.Title,
+                Completed = false,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            db.Todos.Add(todo);
+            await db.SaveChangesAsync();
+
+            return Results.Created($"/api/todos/{todo.Id}",
+                new TodoResponse(todo.Id, todo.Title, todo.Completed, todo.CreatedAt, todo.UpdatedAt));
+        })
+        .WithName("CreateTodo")
+        .WithSummary("Create a new todo");
+
+        // Update todo
+        group.MapPut("/{id:int}", async (int id, UpdateTodoRequest request, AppDbContext db) =>
+        {
+            var todo = await db.Todos.FindAsync(id);
+            if (todo is null)
+                return Results.NotFound();
+
+            if (request.Title is not null)
+                todo.Title = request.Title;
+            if (request.Completed is not null)
+                todo.Completed = request.Completed.Value;
+
+            todo.UpdatedAt = DateTime.UtcNow;
+            await db.SaveChangesAsync();
+
+            return Results.Ok(new TodoResponse(todo.Id, todo.Title, todo.Completed, todo.CreatedAt, todo.UpdatedAt));
+        })
+        .WithName("UpdateTodo")
+        .WithSummary("Update a todo");
+
+        // Delete todo
+        group.MapDelete("/{id:int}", async (int id, AppDbContext db) =>
+        {
+            var todo = await db.Todos.FindAsync(id);
+            if (todo is null)
+                return Results.NotFound();
+
+            db.Todos.Remove(todo);
+            await db.SaveChangesAsync();
+
+            return Results.NoContent();
+        })
+        .WithName("DeleteTodo")
+        .WithSummary("Delete a todo");
+    }
+}
+{{else}}
+namespace {{pascalCase projectName}}.Server.Endpoints;
+
+// Add your API endpoints here
+public static class SampleEndpoints
+{
+    public static void MapSampleEndpoints(this WebApplication app)
+    {
+        app.MapGet("/api/hello", () => new { message = "Hello from ASP.NET Core!" })
+            .WithName("Hello")
+            .WithOpenApi();
+    }
+}
+{{/if}}

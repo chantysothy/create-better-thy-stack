@@ -15,6 +15,11 @@ export function processBackendDeps(vfs: VirtualFileSystem, config: ProjectConfig
     return;
   }
 
+  // ASP.NET Core uses .NET packages, not JavaScript dependencies
+  if (backend === "aspnet") {
+    return;
+  }
+
   const serverPath = "apps/server/package.json";
   if (!vfs.exists(serverPath) || backend === "self" || backend === "none") return;
 

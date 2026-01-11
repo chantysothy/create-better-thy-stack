@@ -38,7 +38,7 @@ export async function getDatabaseChoice(database?: Database, backend?: Backend, 
     },
   ];
 
-  if (runtime !== "workers") {
+  if (runtime !== "workers" && backend !== "aspnet") {
     databaseOptions.push({
       value: "mongodb",
       label: "MongoDB",
